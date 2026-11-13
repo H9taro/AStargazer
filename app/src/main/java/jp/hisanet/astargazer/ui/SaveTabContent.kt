@@ -266,6 +266,14 @@ fun SaveTabContent(
         }
     }
 
+    val currentFileName = remember(intervalFiles, currentImageIndex) {
+        if (intervalFiles.isNotEmpty() && currentImageIndex in intervalFiles.indices) {
+            intervalFiles[currentImageIndex].name
+        } else {
+            ""
+        }
+    }
+
     // 保存処理の実行
     fun executeExport() {
         if (intervalFiles.isEmpty()) return
@@ -682,6 +690,17 @@ fun SaveTabContent(
                         }
                     }
                 }
+            }
+
+            if (currentFileName.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "📄 $currentFileName",
+                    color = Color.LightGray,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             // ステータスカード

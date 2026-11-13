@@ -267,11 +267,12 @@ object StorageHelper {
                     !name.startsWith(".trashed") &&
                     (ext == "jpg" || ext == "jpeg" || ext == "png")
         }?.sortedBy { file ->
-            // ファイル名内の UTC タイムスタンプをメモリ上で抽出してソートキーにする
-            // 新形式 (IMG_1740000000000.jpg -> index 1) と旧形式 (IMG_0001_1740000000000.jpg -> index 2) の両方に対応
+            // ファイル名内の 13桁以上のエポックミリ秒 (UTCタイムスタンプ) をメモリ上で確実に抽出してソートキーにする
+            // ディスクへのシステムコール (lastModified) は行わないため、6000枚以上でも数ミリ秒で高速に処理される
             val cleanName = file.name.substringBeforeLast('.')
             val parts = cleanName.split('_')
-            parts.getOrNull(1)?.toLongOrNull() ?: parts.getOrNull(2)?.toLongOrNull() ?: file.name.hashCode().toLong()
+            val timestamp = parts.mapNotNull { it.toLongOrNull() }.firstOrNull { it > 1_000_000_000_000L }
+            timestamp ?: parts.getOrNull(1)?.toLongOrNull() ?: parts.getOrNull(2)?.toLongOrNull() ?: file.name.hashCode().toLong()
         }?.toList() ?: emptyList()
     }
 
