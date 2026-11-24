@@ -892,10 +892,20 @@ private fun PortraitCropGuidesOverlay(
 
             scales.forEach { (scale, color, _) ->
                 if (isLandscape) {
-                    val guideWidth = width * scale
+                    val cameraAspect = 4f / 3f // 4:3 センサーの横画面アスペクト比 (width / height)
+                    val boxAspect = width / height
+                    val (displayedImgWidth, displayedImgHeight) = if (boxAspect > cameraAspect) {
+                        (height * cameraAspect) to height
+                    } else {
+                        width to (width / cameraAspect)
+                    }
+                    val imgLeft = (width - displayedImgWidth) / 2f
+                    val imgTop = (height - displayedImgHeight) / 2f
+
+                    val guideWidth = displayedImgWidth * scale
                     val guideHeight = (guideWidth * 9f) / 16f
-                    val left = (width - guideWidth) / 2f
-                    val top = (height - guideHeight) / 2f
+                    val left = imgLeft + (displayedImgWidth - guideWidth) / 2f
+                    val top = imgTop + (displayedImgHeight - guideHeight) / 2f
 
                     drawRect(
                         color = color,
@@ -907,10 +917,20 @@ private fun PortraitCropGuidesOverlay(
                         )
                     )
                 } else {
-                    val guideHeight = height * scale
+                    val cameraAspect = 3f / 4f // 4:3 センサーの縦画面アスペクト比 (width / height)
+                    val boxAspect = width / height
+                    val (displayedImgWidth, displayedImgHeight) = if (boxAspect > cameraAspect) {
+                        (height * cameraAspect) to height
+                    } else {
+                        width to (width / cameraAspect)
+                    }
+                    val imgLeft = (width - displayedImgWidth) / 2f
+                    val imgTop = (height - displayedImgHeight) / 2f
+
+                    val guideHeight = displayedImgHeight * scale
                     val guideWidth = (guideHeight * 9f) / 16f
-                    val left = (width - guideWidth) / 2f
-                    val top = (height - guideHeight) / 2f
+                    val left = imgLeft + (displayedImgWidth - guideWidth) / 2f
+                    val top = imgTop + (displayedImgHeight - guideHeight) / 2f
 
                     drawRect(
                         color = color,
