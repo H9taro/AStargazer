@@ -68,6 +68,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import jp.hisanet.astargazer.model.CropQuality
+import jp.hisanet.astargazer.ui.components.SaveCropGuideOverlay
+import jp.hisanet.astargazer.ui.components.ScreenSwitchDropdown
 import jp.hisanet.astargazer.util.ExportManager
 import jp.hisanet.astargazer.util.ExportState
 import jp.hisanet.astargazer.util.FileViewerHelper
@@ -958,114 +961,4 @@ fun SaveTabContent(
     }
 }
 
-/**
- * 選択された画質に応じたクロップ枠線および枠外マスクをプレビュー上に表示するオーバーレイ
- */
-@Composable
-private fun SaveCropGuideOverlay(
-    resolutionLabel: String,
-    cropOffsetX: Float,
-    cropOffsetY: Float,
-    bitmapWidth: Int,
-    bitmapHeight: Int
-) {
-    if (resolutionLabel == "最高画質" || resolutionLabel == "比較明合成") return
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val width = constraints.maxWidth.toFloat()
-        val height = constraints.maxHeight.toFloat()
-
-        if (width <= 0f || height <= 0f || bitmapWidth <= 0 || bitmapHeight <= 0) return@BoxWithConstraints
-
-        val rotWidth = bitmapHeight.toFloat()
-        val rotHeight = bitmapWidth.toFloat()
-
-        val imgAspect = rotWidth / rotHeight
-        val boxAspect = width / height
-
-        val (displayedImgWidth, displayedImgHeight) = if (boxAspect > imgAspect) {
-            (height * imgAspect) to height
-        } else {
-            width to (width / imgAspect)
-        }
-
-        val imgLeft = (width - displayedImgWidth) / 2f
-        val imgTop = (height - displayedImgHeight) / 2f
-
-        val scale = when (resolutionLabel) {
-            "HD (720p)" -> 0.60f
-            "Full HD (1080p)" -> 0.75f
-            "4K" -> 0.90f
-            else -> 0.75f
-        }
-
-        val borderColor = when (resolutionLabel) {
-            "HD (720p)" -> Color(0xFFFF5252)
-            "Full HD (1080p)" -> Color(0xFFFFEB3B)
-            "4K" -> Color(0xFF00B0FF)
-            else -> Color.Transparent
-        }
-
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val guideWidth = displayedImgWidth * scale
-            val guideHeight = guideWidth * 9f / 16f
-
-            val movableWidth = (displayedImgWidth - guideWidth).coerceAtLeast(0f)
-            val movableHeight = (displayedImgHeight - guideHeight).coerceAtLeast(0f)
-
-            val guideLeft = imgLeft + movableWidth * cropOffsetY.coerceIn(0f, 1f)
-            val guideTop = imgTop + movableHeight * (1f - cropOffsetX.coerceIn(0f, 1f))
-
-            val maskColor = Color.Black.copy(alpha = 0.5f)
-
-            // 1. クロップ枠外領域のマスク描画（画像表示枠内）
-            // 上マスク
-            if (guideTop > imgTop) {
-                drawRect(
-                    color = maskColor,
-                    topLeft = Offset(imgLeft, imgTop),
-                    size = Size(displayedImgWidth, guideTop - imgTop)
-                )
-            }
-            // 下マスク
-            val guideBottom = guideTop + guideHeight
-            val imgBottom = imgTop + displayedImgHeight
-            if (imgBottom > guideBottom) {
-                drawRect(
-                    color = maskColor,
-                    topLeft = Offset(imgLeft, guideBottom),
-                    size = Size(displayedImgWidth, imgBottom - guideBottom)
-                )
-            }
-            // 左マスク
-            if (guideLeft > imgLeft) {
-                drawRect(
-                    color = maskColor,
-                    topLeft = Offset(imgLeft, guideTop),
-                    size = Size(guideLeft - imgLeft, guideHeight)
-                )
-            }
-            // 右マスク
-            val guideRight = guideLeft + guideWidth
-            val imgRight = imgLeft + displayedImgWidth
-            if (imgRight > guideRight) {
-                drawRect(
-                    color = maskColor,
-                    topLeft = Offset(guideRight, guideTop),
-                    size = Size(imgRight - guideRight, guideHeight)
-                )
-            }
-
-            // 2. クロップ枠線の描画
-            drawRect(
-                color = borderColor,
-                topLeft = Offset(guideLeft, guideTop),
-                size = Size(guideWidth, guideHeight),
-                style = Stroke(
-                    width = 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
-                )
-            )
-        }
-    }
-}
