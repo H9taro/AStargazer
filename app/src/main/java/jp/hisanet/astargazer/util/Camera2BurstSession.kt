@@ -52,7 +52,8 @@ class Camera2BurstSession private constructor(
     private val requestedIso: Int,
     private val sensorOrientation: Int,
     private val location: android.location.Location?,
-    val sessionDir: File? = null
+    val sessionDir: File? = null,
+    private val targetFocusDistance: Float = 0.0f
 ) : AutoCloseable {
     private class BatchState(
         val count: Int,
@@ -118,7 +119,8 @@ class Camera2BurstSession private constructor(
             exposureSeconds: Double,
             iso: Int,
             location: android.location.Location? = null,
-            createSessionDir: Boolean = false
+            createSessionDir: Boolean = false,
+            focusDistanceOverride: Float? = null
         ): Camera2BurstSession = withContext(Dispatchers.IO) {
             val openStartTime = System.currentTimeMillis()
             Log.i("Camera2Perf", "Camera2BurstSession.open開始")
@@ -173,6 +175,7 @@ class Camera2BurstSession private constructor(
             try {
                 cameraDevice = openCamera(cameraManager, cameraId, cameraExecutor)
                 captureSession = createCaptureSession(cameraDevice, imageReader, cameraHandler)
+                val targetFocusDistance = focusDistanceOverride ?: FocusSettingsManager.load(context) ?: 0.0f
                 val session = Camera2BurstSession(
                     cameraDevice = cameraDevice,
                     captureSession = captureSession,
@@ -183,7 +186,8 @@ class Camera2BurstSession private constructor(
                     requestedIso = actualRequestIso,
                     sensorOrientation = characteristics[CameraCharacteristics.SENSOR_ORIENTATION] ?: 0,
                     location = location,
-                    sessionDir = if (createSessionDir) StorageHelper.getNextIntervalSessionDir(context) else null
+                    sessionDir = if (createSessionDir) StorageHelper.getNextIntervalSessionDir(context) else null,
+                    targetFocusDistance = targetFocusDistance
                 ).also { s ->
                     s.jpegSize = jpegSize
                     imageReader.setOnImageAvailableListener(s::onImageAvailable, cameraHandler)
@@ -286,7 +290,7 @@ class Camera2BurstSession private constructor(
             set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_OFF)
             set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
             set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
-            set(CaptureRequest.LENS_FOCUS_DISTANCE, 0.0f)
+            set(CaptureRequest.LENS_FOCUS_DISTANCE, targetFocusDistance)
             set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF)
             set(CaptureRequest.SENSOR_SENSITIVITY, requestedIso)
             set(CaptureRequest.SENSOR_EXPOSURE_TIME, requestedExposureNs)
@@ -456,7 +460,7 @@ class Camera2BurstSession private constructor(
                 set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_OFF)
                 set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
                 set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
-                set(CaptureRequest.LENS_FOCUS_DISTANCE, 0.0f)
+                set(CaptureRequest.LENS_FOCUS_DISTANCE, targetFocusDistance)
                 set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF)
                 set(CaptureRequest.SENSOR_SENSITIVITY, requestedIso)
                 set(CaptureRequest.SENSOR_EXPOSURE_TIME, requestedExposureNs)

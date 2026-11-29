@@ -12,26 +12,42 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
+@OptIn(ExperimentalCamera2Interop::class)
 @Composable
 fun CameraPreview(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    focusDistance: Float? = null,
+    rebindTrigger: Int = 0
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    var activeCamera by remember { mutableStateOf<Camera?>(null) }
+
+    LaunchedEffect(focusDistance, activeCamera) {
+        val cam = activeCamera
+        if (cam != null && focusDistance != null) {
+            CameraControlManager.updatePreviewFocusDistance(cam, focusDistance, context)
+        }
+    }
+
     val previewView = remember {
         PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FIT_CENTER
         }
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, rebindTrigger) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         val executor = ContextCompat.getMainExecutor(context)
         var isDisposed = false
@@ -54,7 +70,7 @@ fun CameraPreview(
                         cameraSelector,
                         preview
                     )
-                    // ライブプレビュー表示は撮影条件とは完全に分離し、星の視認性を最大化する (0.25秒露光 & 最大ISO & 無限遠)
+                    activeCamera = camera
                     val usedMaxIso = applyStarVisibilitySettings(camera, context)
                     Log.i("CameraPreview", "CameraPreview applied fixed star visibility settings: Max ISO=$usedMaxIso, Exposure=0.25s, Focus=0.0f")
                     Log.i("Camera2Perf", "Preview bind complete")

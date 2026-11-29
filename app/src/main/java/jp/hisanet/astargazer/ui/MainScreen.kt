@@ -79,6 +79,7 @@ val formatExposureSeconds: (Double) -> String = { seconds -> FormatUtils.formatE
 enum class MainMenuTab(val label: String) {
     SETUP("撮影前設定"),
     INTERVAL("インターバル撮影"),
+    FOCUS_SETUP("ピント設定"),
     SAVE("仕上げ")
 }
 
@@ -537,6 +538,7 @@ private fun MainAppContent() {
                 }
 
                 MainMenuTab.SAVE -> {}
+                MainMenuTab.FOCUS_SETUP -> {}
             }
         }
     }
@@ -704,6 +706,22 @@ private fun MainAppContent() {
                 )
             }
 
+            MainMenuTab.FOCUS_SETUP -> {
+                jp.hisanet.astargazer.ui.focus.FocusSetupTabContent(
+                    context = context,
+                    coroutineScope = coroutineScope,
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                    isCamera2BurstActive = isCamera2BurstActive,
+                    isIntervalActive = isIntervalActive,
+                    isSetupCompleted = isSetupCompleted,
+                    isIntervalCompleted = isIntervalCompleted,
+                    hasExistingIntervalFiles = hasExistingIntervalFiles,
+                    onCancelSetup = { cancelSetup() },
+                    isLandscape = isLandscape
+                )
+            }
+
             MainMenuTab.INTERVAL -> {
                 IntervalTabContent(
                     isIntervalActive = isIntervalActive,
@@ -725,6 +743,22 @@ private fun MainAppContent() {
                 )
             }
 
+            MainMenuTab.FOCUS_SETUP -> {
+                jp.hisanet.astargazer.ui.focus.FocusSetupTabContent(
+                    context = context,
+                    coroutineScope = coroutineScope,
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                    isCamera2BurstActive = isCamera2BurstActive,
+                    isIntervalActive = isIntervalActive,
+                    isSetupCompleted = isSetupCompleted,
+                    isIntervalCompleted = isIntervalCompleted,
+                    hasExistingIntervalFiles = hasExistingIntervalFiles,
+                    onCancelSetup = { cancelSetup() },
+                    isLandscape = isLandscape
+                )
+            }
+
             MainMenuTab.SAVE -> {
                 SaveTabContent(
                     context = context,
@@ -743,6 +777,22 @@ private fun MainAppContent() {
                     isIntervalCompleted = isIntervalCompleted,
                     hasExistingIntervalFiles = hasExistingIntervalFiles,
                     onCancelSetup = { cancelSetup() }
+                )
+            }
+
+            MainMenuTab.FOCUS_SETUP -> {
+                jp.hisanet.astargazer.ui.focus.FocusSetupTabContent(
+                    context = context,
+                    coroutineScope = coroutineScope,
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                    isCamera2BurstActive = isCamera2BurstActive,
+                    isIntervalActive = isIntervalActive,
+                    isSetupCompleted = isSetupCompleted,
+                    isIntervalCompleted = isIntervalCompleted,
+                    hasExistingIntervalFiles = hasExistingIntervalFiles,
+                    onCancelSetup = { cancelSetup() },
+                    isLandscape = isLandscape
                 )
             }
         }

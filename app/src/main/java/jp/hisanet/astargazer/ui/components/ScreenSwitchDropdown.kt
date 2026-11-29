@@ -86,6 +86,7 @@ fun ScreenSwitchDropdown(
                 val enabled = !isCamera2BurstActive && !isIntervalActive && when (tab) {
                     MainMenuTab.SETUP -> true
                     MainMenuTab.INTERVAL -> isSetupCompleted
+                    MainMenuTab.FOCUS_SETUP -> true
                     MainMenuTab.SAVE -> true
                 }
 

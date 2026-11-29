@@ -62,15 +62,17 @@ object CameraControlManager {
         val maxIso = sensitivityRange?.upper ?: 12750
         val fixedExposureNs = 250_000_000L // 0.25秒固定
 
+        val savedFocus = context?.let { jp.hisanet.astargazer.util.FocusSettingsManager.load(it) } ?: 0.0f
+
         val optionsBuilder = CaptureRequestOptions.Builder()
-            // AF OFF & 無限遠 (0.0f)
+            // AF OFF & フォーカス位置 (FocusSettingsManagerの保存値、未設定時は 0.0f)
             .setCaptureRequestOption(
                 CaptureRequest.CONTROL_AF_MODE,
                 CaptureRequest.CONTROL_AF_MODE_OFF
             )
             .setCaptureRequestOption(
                 CaptureRequest.LENS_FOCUS_DISTANCE,
-                0.0f
+                savedFocus
             )
             // AE OFF & マニュアル固定露光 (最大ISO & 0.25秒)
             .setCaptureRequestOption(
@@ -93,5 +95,74 @@ object CameraControlManager {
             "Live Preview configured: Fixed Exposure=0.25s, Max ISO=$maxIso, Manual Infinity Focus=0.0f"
         )
         return maxIso
+    }
+
+    /**
+     * ライブプレビューのフォーカス位置（LENS_FOCUS_DISTANCE）を動的に更新する
+     */
+    @OptIn(ExperimentalCamera2Interop::class)
+    fun updatePreviewFocusDistance(camera: Camera, focusDistance: Float, context: android.content.Context? = null) {
+        try {
+            val camera2CameraControl = Camera2CameraControl.from(camera.cameraControl)
+            val camera2CameraInfo = Camera2CameraInfo.from(camera.cameraInfo)
+
+            val sensitivityRange = camera2CameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE
+            ) ?: context?.let { ctx ->
+                try {
+                    val cameraManager = ctx.getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+                    val cameraId = cameraManager.cameraIdList.firstOrNull { id ->
+                        cameraManager.getCameraCharacteristics(id)[CameraCharacteristics.LENS_FACING] ==
+                            CameraCharacteristics.LENS_FACING_BACK
+                    } ?: cameraManager.cameraIdList.firstOrNull()
+                    cameraId?.let { cameraManager.getCameraCharacteristics(it).get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE) }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            val maxIso = sensitivityRange?.upper ?: 12750
+            val fixedExposureNs = 250_000_000L // 0.25秒固定
+            val targetFocus = focusDistance.coerceAtLeast(0.0f)
+
+            val options = CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(
+                    CaptureRequest.CONTROL_AF_MODE,
+                    CaptureRequest.CONTROL_AF_MODE_OFF
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.LENS_FOCUS_DISTANCE,
+                    targetFocus
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.CONTROL_AE_MODE,
+                    CaptureRequest.CONTROL_AE_MODE_OFF
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.SENSOR_SENSITIVITY,
+                    maxIso
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.SENSOR_EXPOSURE_TIME,
+                    fixedExposureNs
+                )
+                .build()
+
+            val executor = context?.let { androidx.core.content.ContextCompat.getMainExecutor(it) }
+            val future = camera2CameraControl.setCaptureRequestOptions(options)
+            if (executor != null) {
+                future.addListener({
+                    try {
+                        future.get()
+                        Log.d("CameraControlManager", "Updated preview focus distance to $targetFocus f")
+                    } catch (e: Exception) {
+                        Log.w("CameraControlManager", "Failed applying capture request options", e)
+                    }
+                }, executor)
+            } else {
+                Log.d("CameraControlManager", "Updated preview focus distance to $targetFocus f")
+            }
+        } catch (e: Exception) {
+            Log.w("CameraControlManager", "Failed to update preview focus distance", e)
+        }
     }
 }
