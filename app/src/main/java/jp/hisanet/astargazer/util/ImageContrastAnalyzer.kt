@@ -1,7 +1,6 @@
 package jp.hisanet.astargazer.util
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import kotlin.math.pow
 import kotlin.math.sqrt
 import androidx.core.graphics.get
@@ -15,19 +14,20 @@ object ImageContrastAnalyzer {
      * @return 輝度の標準偏差 (コントラストスコア)
      */
     fun calculateContrastScore(bitmap: Bitmap, sampleStep: Int = 4): Double {
-        val width = bitmap.width
-        val height = bitmap.height
+        return calculateContrastScore(bitmap.width, bitmap.height, sampleStep) { x, y -> bitmap[x, y] }
+    }
 
+    fun calculateContrastScore(width: Int, height: Int, sampleStep: Int = 4, getPixel: (Int, Int) -> Int): Double {
         var totalLuminance = 0.0
         var pixelCount = 0
 
         // 1. 全体(間引き)の平均輝度を算出
         for (y in 0 until height step sampleStep) {
             for (x in 0 until width step sampleStep) {
-                val pixel = bitmap[x, y]
-                val r = Color.red(pixel)
-                val g = Color.green(pixel)
-                val b = Color.blue(pixel)
+                val pixel = getPixel(x, y)
+                val r = getRed(pixel)
+                val g = getGreen(pixel)
+                val b = getBlue(pixel)
 
                 // ITU-R BT.601 輝度変換
                 val luminance = 0.299 * r + 0.587 * g + 0.114 * b
@@ -43,10 +43,10 @@ object ImageContrastAnalyzer {
         var varianceSum = 0.0
         for (y in 0 until height step sampleStep) {
             for (x in 0 until width step sampleStep) {
-                val pixel = bitmap[x, y]
-                val r = Color.red(pixel)
-                val g = Color.green(pixel)
-                val b = Color.blue(pixel)
+                val pixel = getPixel(x, y)
+                val r = getRed(pixel)
+                val g = getGreen(pixel)
+                val b = getBlue(pixel)
 
                 val luminance = 0.299 * r + 0.587 * g + 0.114 * b
                 varianceSum += (luminance - meanLuminance).pow(2)
@@ -57,4 +57,7 @@ object ImageContrastAnalyzer {
         return sqrt(variance) // 標準偏差をコントラストスコアとして返す
     }
 
+    private fun getRed(color: Int): Int = (color ushr 16) and 0xFF
+    private fun getGreen(color: Int): Int = (color ushr 8) and 0xFF
+    private fun getBlue(color: Int): Int = color and 0xFF
 }

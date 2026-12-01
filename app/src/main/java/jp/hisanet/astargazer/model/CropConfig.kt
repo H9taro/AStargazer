@@ -9,7 +9,12 @@ enum class CropQuality(val label: String, val scale: Float, val color: Color) {
 
     companion object {
         fun fromLabel(label: String): CropQuality {
-            return entries.find { it.label.equals(label.trim(), ignoreCase = true) } ?: FULL_HD
+            val trimmed = label.trim()
+            if (trimmed.isEmpty()) return FULL_HD
+            return entries.find {
+                it.label.equals(trimmed, ignoreCase = true) ||
+                it.name.equals(trimmed, ignoreCase = true)
+            } ?: FULL_HD
         }
     }
 }

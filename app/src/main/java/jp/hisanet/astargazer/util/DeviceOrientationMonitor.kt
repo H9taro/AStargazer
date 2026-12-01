@@ -32,10 +32,8 @@ object DeviceOrientationMonitor {
      * 撮影結果画像を自然な向き（プレビューと同じ0度）で保存するための Camera2 の JPEG_ORIENTATION を算出する。
      */
     fun computeJpegOrientation(sensorOrientation: Int, deviceRotationDegrees: Int): Int {
-        return when (deviceRotationDegrees) {
-            180, 270 -> (sensorOrientation + 180) % 360
-            else -> sensorOrientation
-        }
+        if (deviceRotationDegrees == -1) return sensorOrientation
+        return (sensorOrientation - deviceRotationDegrees + 360) % 360
     }
 
     /**

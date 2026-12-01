@@ -1,7 +1,6 @@
 package jp.hisanet.astargazer.util
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.core.graphics.get
 import kotlin.math.sqrt
 
@@ -13,9 +12,10 @@ object FocusAnalyzer {
      * @return 星のピクセルサイズ (HFD px)。数値が小さいほどジャストピント。星が見つからない場合は 999.0
      */
     fun evaluate(bitmap: Bitmap): Double {
-        val width = bitmap.width
-        val height = bitmap.height
+        return evaluate(bitmap.width, bitmap.height) { x, y -> bitmap[x, y] }
+    }
 
+    fun evaluate(width: Int, height: Int, getPixel: (Int, Int) -> Int): Double {
         if (width <= 0 || height <= 0) return 999.0
 
         // 1. 中央 10% の領域を ROI (Region of Interest: レティクル10倍拡大枠と一致) として指定
@@ -31,8 +31,8 @@ object FocusAnalyzer {
         // 2. ROI 内の最輝点（星の中心）を検出
         for (y in roiTop until (roiTop + roiHeight) step 2) {
             for (x in roiLeft until (roiLeft + roiWidth) step 2) {
-                val pixel = bitmap[x, y]
-                val lum = 0.299 * Color.red(pixel) + 0.587 * Color.green(pixel) + 0.114 * Color.blue(pixel)
+                val pixel = getPixel(x, y)
+                val lum = 0.299 * getRed(pixel) + 0.587 * getGreen(pixel) + 0.114 * getBlue(pixel)
                 if (lum > maxLuminance) {
                     maxLuminance = lum
                     peakX = x
@@ -54,8 +54,8 @@ object FocusAnalyzer {
                 val px = peakX + dx
                 val py = peakY + dy
                 if (px in 0 until width && py in 0 until height) {
-                    val pixel = bitmap[px, py]
-                    val lum = 0.299 * Color.red(pixel) + 0.587 * Color.green(pixel) + 0.114 * Color.blue(pixel)
+                    val pixel = getPixel(px, py)
+                    val lum = 0.299 * getRed(pixel) + 0.587 * getGreen(pixel) + 0.114 * getBlue(pixel)
                     if (lum > 12.0) {
                         val dist = sqrt((dx * dx + dy * dy).toDouble())
                         totalFlux += lum
@@ -70,4 +70,8 @@ object FocusAnalyzer {
         // Half-Flux Diameter (HFD) 相当値 (直径 px)
         return (weightedRadiusSum / totalFlux) * 2.0
     }
+
+    private fun getRed(color: Int): Int = (color ushr 16) and 0xFF
+    private fun getGreen(color: Int): Int = (color ushr 8) and 0xFF
+    private fun getBlue(color: Int): Int = color and 0xFF
 }
